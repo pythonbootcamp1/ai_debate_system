@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}토론 히스토리 - AI 토론 시스템{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 class="card-title">토론 히스토리</h1>
+    </div>
+
+    <form method="get" style="margin-bottom: 20px;">
+        <div style="display: flex; gap: 10px; align-items: end;">
+            <div class="form-group" style="flex: 1;">
+                <label for="q" class="form-label">검색</label>
+                <input type="text" class="form-control" id="q" name="q" value="{{ query }}"
+                       placeholder="주제 또는 내용으로 검색...">
+            </div>
+
+            <div class="form-group">
+                <label for="status" class="form-label">상태</label>
+                <select class="form-control" id="status" name="status">
+                    <option value="">전체</option>
+                    <option value="ongoing" {% if status_filter == 'ongoing' %}selected{% endif %}>진행중</option>
+                    <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>완료</option>
+                    <option value="paused" {% if status_filter == 'paused' %}selected{% endif %}>일시정지</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="sort" class="form-label">정렬</label>
+                <select class="form-control" id="sort" name="sort">
+                    <option value="-created_at" {% if sort_by == '-created_at' %}selected{% endif %}>최신순</option>
+                    <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>오래된순</option>
+                    <option value="topic" {% if sort_by == 'topic' %}selected{% endif %}>주제순</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">검색</button>
+        </div>
+    </form>
+
+    {% if page_obj.object_list %}
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="border-bottom: 2px solid #03c75a;">
+                <th style="padding: 10px; text-align: left;">주제</th>
+                <th style="padding: 10px; text-align: left;">상태</th>
+                <th style="padding: 10px; text-align: left;">라운드</th>
+                <th style="padding: 10px; text-align: left;">생성일</th>
+                <th style="padding: 10px; text-align: left;">평가</th>
+                <th style="padding: 10px; text-align: left;">액션</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for debate in page_obj %}
+            <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 10px;">{{ debate.topic|truncatechars:50 }}</td>
+                <td style="padding: 10px;">
+                    {% if debate.status == 'ongoing' %}
+                        <span style="color: #03c75a; font-weight: bold;">진행중</span>
+                    {% elif debate.status == 'completed' %}
+                        <span style="color: #666;">완료</span>
+                    {% else %}
+                        <span style="color: #ffa500;">일시정지</span>
+                    {% endif %}
+                </td>
+                <td style="padding: 10px;">{{ debate.current_round }}/{{ debate.max_rounds }}</td>
+                <td style="padding: 10px;">{{ debate.created_at|date:"Y-m-d H:i" }}</td>
+                <td style="padding: 10px;">
+                    {% if debate.evaluations.exists %}
+                        <span style="color: #03c75a;">평가됨</span>
+                    {% else %}
+                        <span style="color: #999;">미평가</span>
+                    {% endif %}
+                </td>
+                <td style="padding: 10px;">
+                    <a href="{% url 'debate_room' debate.session_id %}" class="btn btn-outline"
+                       style="padding: 8px 16px; font-size: 14px;">
+                        보기
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div style="margin-top: 30px; text-align: center;">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}&status={{ status_filter }}&sort={{ sort_by }}"
+               class="btn btn-outline" style="padding: 8px 16px;">이전</a>
+        {% endif %}
+
+        <span style="margin: 0 20px;">
+            페이지 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&q={{ query }}&status={{ status_filter }}&sort={{ sort_by }}"
+               class="btn btn-outline" style="padding: 8px 16px;">다음</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <p style="text-align: center; color: #666; margin: 40px 0;">
+        검색 결과가 없습니다.
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

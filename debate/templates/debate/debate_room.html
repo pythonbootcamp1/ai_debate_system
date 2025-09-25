@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}토론 진행 - {{ session.topic }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 class="card-title">{{ session.topic }}</h1>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div>
+            <span style="font-weight: bold;">상태:</span>
+            <span id="debate-status" style="color: {% if session.status == 'ongoing' %}#03c75a{% else %}#666{% endif %};">
+                {% if session.status == 'ongoing' %}진행중{% elif session.status == 'completed' %}완료{% else %}일시정지{% endif %}
+            </span>
+            |
+            <span style="font-weight: bold;">라운드:</span>
+            <span id="current-round">{{ session.current_round }}</span>/{{ session.max_rounds }}
+        </div>
+
+        <div>
+            {% if session.status == 'ongoing' and can_continue %}
+            <button id="conduct-round-btn" class="btn btn-primary" onclick="conductRound()">
+                다음 라운드 진행
+            </button>
+            {% endif %}
+
+            {% if session.status == 'completed' %}
+            <a href="{% url 'evaluate_debate' session.session_id %}" class="btn btn-outline">
+                토론 평가하기
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="debate-container">
+    <div class="ai-panel ai1">
+        <div class="ai-header">
+            <div class="ai-avatar">AI1</div>
+            <div>
+                <h3>AI1 (긍정적 입장)</h3>
+                <small style="color: #666;">OpenAI GPT-4</small>
+            </div>
+        </div>
+
+        <div id="ai1-messages">
+            {% for message in messages %}
+                {% if message.ai_type == 'ai1' %}
+                <div class="message">
+                    <div>{{ message.message|linebreaksbr }}</div>
+                    <div class="message-meta">
+                        라운드 {{ message.round_number }} |
+                        {{ message.timestamp|date:"H:i:s" }}
+                        {% if message.response_time %}
+                        | {{ message.response_time|floatformat:1 }}초
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="ai-panel ai2">
+        <div class="ai-header">
+            <div class="ai-avatar">AI2</div>
+            <div>
+                <h3>AI2 (부정적 입장)</h3>
+                <small style="color: #666;">Ollama LLaMA2</small>
+            </div>
+        </div>
+
+        <div id="ai2-messages">
+            {% for message in messages %}
+                {% if message.ai_type == 'ai2' %}
+                <div class="message">
+                    <div>{{ message.message|linebreaksbr }}</div>
+                    <div class="message-meta">
+                        라운드 {{ message.round_number }} |
+                        {{ message.timestamp|date:"H:i:s" }}
+                        {% if message.response_time %}
+                        | {{ message.response_time|floatformat:1 }}초
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% if statistics %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">토론 통계</h2>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ statistics.total_messages }}</div>
+            <div class="stat-label">총 메시지</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ statistics.ai1_messages }}</div>
+            <div class="stat-label">AI1 메시지</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ statistics.ai2_messages }}</div>
+            <div class="stat-label">AI2 메시지</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ statistics.average_response_time|floatformat:1 }}초</div>
+            <div class="stat-label">평균 응답시간</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function conductRound() {
+    const btn = document.getElementById('conduct-round-btn');
+    btn.disabled = true;
+    btn.textContent = '진행중...';
+
+    fetch("{% url 'conduct_round' session.session_id %}", {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update round counter
+            document.getElementById('current-round').textContent = data.current_round;
+
+            // Add new messages
+            data.messages.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                messageDiv.style.animation = 'fadeIn 0.5s';
+                messageDiv.innerHTML = `
+                    <div>${msg.message.replace(/\n/g, '<br>')}</div>
+                    <div class="message-meta">
+                        라운드 ${msg.round_number} | 방금 전
+                    </div>
+                `;
+
+                const container = document.getElementById(msg.ai_type + '-messages');
+                container.appendChild(messageDiv);
+            });
+
+            // Update status if completed
+            if (data.status === 'completed') {
+                document.getElementById('debate-status').textContent = '완료';
+                document.getElementById('debate-status').style.color = '#666';
+                btn.style.display = 'none';
+
+                // Show evaluate button
+                const evaluateBtn = document.createElement('a');
+                evaluateBtn.href = "{% url 'evaluate_debate' session.session_id %}";
+                evaluateBtn.className = 'btn btn-outline';
+                evaluateBtn.textContent = '토론 평가하기';
+                btn.parentNode.appendChild(evaluateBtn);
+            } else {
+                btn.disabled = false;
+                btn.textContent = '다음 라운드 진행';
+            }
+        } else {
+            alert('오류: ' + data.error);
+            btn.disabled = false;
+            btn.textContent = '다음 라운드 진행';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('토론 진행 중 오류가 발생했습니다.');
+        btn.disabled = false;
+        btn.textContent = '다음 라운드 진행';
+    });
+}
+
+// Add fade-in animation
+const style = document.createElement('style');
+style.innerHTML = `
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

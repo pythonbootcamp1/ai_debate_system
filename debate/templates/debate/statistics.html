@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}통계 - AI 토론 시스템{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 class="card-title">토론 시스템 통계</h1>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ total_debates }}</div>
+            <div class="stat-label">전체 토론</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ completed_debates }}</div>
+            <div class="stat-label">완료된 토론</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ total_messages }}</div>
+            <div class="stat-label">총 메시지</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">
+                {% if total_debates > 0 %}
+                    {{ completed_debates|floatformat:0 }}%
+                {% else %}
+                    0%
+                {% endif %}
+            </div>
+            <div class="stat-label">완료율</div>
+        </div>
+    </div>
+</div>
+
+{% if avg_evaluation.avg_score %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">평가 통계</h2>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ avg_evaluation.avg_score|floatformat:1 }}</div>
+            <div class="stat-label">평균 토론 품질</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: #0066ff;">{{ avg_evaluation.avg_ai1|floatformat:1 }}</div>
+            <div class="stat-label">AI1 평균 점수</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: #ff3333;">{{ avg_evaluation.avg_ai2|floatformat:1 }}</div>
+            <div class="stat-label">AI2 평균 점수</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if winner_stats %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">승자 분포</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+        {% for stat in winner_stats %}
+        <div class="stat-card">
+            <div class="stat-value"
+                 style="{% if stat.winner == 'ai1' %}color: #0066ff;{% elif stat.winner == 'ai2' %}color: #ff3333;{% endif %}">
+                {{ stat.count }}
+            </div>
+            <div class="stat-label">
+                {% if stat.winner == 'ai1' %}
+                    AI1 승리
+                {% elif stat.winner == 'ai2' %}
+                    AI2 승리
+                {% else %}
+                    무승부
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if popular_topics %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">인기 토론 주제</h2>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="border-bottom: 2px solid #03c75a;">
+                <th style="padding: 10px; text-align: left; width: 70%;">주제</th>
+                <th style="padding: 10px; text-align: center;">토론 횟수</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for topic in popular_topics %}
+            <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 10px;">{{ topic.topic|truncatechars:60 }}</td>
+                <td style="padding: 10px; text-align: center;">
+                    <span style="background: #03c75a; color: white; padding: 4px 12px; border-radius: 20px;">
+                        {{ topic.count }}
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

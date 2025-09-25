@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}새 토론 만들기 - AI 토론 시스템{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1 class="card-title">새 토론 만들기</h1>
+    </div>
+
+    <form method="post" action="{% url 'create_debate' %}">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="topic" class="form-label">토론 주제 *</label>
+            <input type="text" class="form-control" id="topic" name="topic"
+                   placeholder="예: 인공지능이 인간의 일자리를 대체하는 것은 바람직한가?" required>
+        </div>
+
+        <div class="form-group">
+            <label for="user_prompt" class="form-label">토론 시작 프롬프트 *</label>
+            <textarea class="form-control" id="user_prompt" name="user_prompt"
+                      placeholder="토론을 시작할 내용을 입력하세요. 예: 이 주제에 대해 각자의 입장에서 논리적인 근거를 제시하며 토론해주세요." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="max_rounds" class="form-label">토론 라운드 수</label>
+            <select class="form-control" id="max_rounds" name="max_rounds">
+                <option value="3">3 라운드 (짧은 토론)</option>
+                <option value="5" selected>5 라운드 (표준)</option>
+                <option value="7">7 라운드 (심화 토론)</option>
+                <option value="10">10 라운드 (장시간 토론)</option>
+            </select>
+        </div>
+
+        <details style="margin: 30px 0;">
+            <summary style="cursor: pointer; color: #03c75a; font-weight: bold; margin-bottom: 20px;">
+                고급 설정 (선택사항)
+            </summary>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <label for="ai1_prompt" class="form-label">
+                    AI1 시스템 프롬프트 (긍정적 입장)
+                </label>
+                <textarea class="form-control" id="ai1_prompt" name="ai1_prompt" rows="4"
+                          placeholder="비워두면 기본 프롬프트가 사용됩니다"></textarea>
+                <small style="color: #666;">기본값: 주제에 대해 긍정적/지지하는 입장을 취합니다</small>
+            </div>
+
+            <div class="form-group">
+                <label for="ai2_prompt" class="form-label">
+                    AI2 시스템 프롬프트 (부정적 입장)
+                </label>
+                <textarea class="form-control" id="ai2_prompt" name="ai2_prompt" rows="4"
+                          placeholder="비워두면 기본 프롬프트가 사용됩니다"></textarea>
+                <small style="color: #666;">기본값: 주제에 대해 부정적/반대하는 입장을 취합니다</small>
+            </div>
+        </details>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-primary">토론 시작</button>
+            <a href="{% url 'index' %}" class="btn btn-secondary">취소</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">토론 예시</h2>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h4 style="color: #03c75a; margin-bottom: 10px;">기술과 사회</h4>
+            <p style="font-size: 14px;">AI의 의료 진단 활용은 의사를 대체할 수 있는가?</p>
+        </div>
+        <div class="stat-card">
+            <h4 style="color: #03c75a; margin-bottom: 10px;">환경과 경제</h4>
+            <p style="font-size: 14px;">탄소세 도입이 경제 성장에 미치는 영향은?</p>
+        </div>
+        <div class="stat-card">
+            <h4 style="color: #03c75a; margin-bottom: 10px;">교육과 미래</h4>
+            <p style="font-size: 14px;">온라인 교육이 전통적 교육을 완전히 대체할 수 있는가?</p>
+        </div>
+        <div class="stat-card">
+            <h4 style="color: #03c75a; margin-bottom: 10px;">윤리와 기술</h4>
+            <p style="font-size: 14px;">자율주행차의 윤리적 딜레마를 어떻게 해결할 것인가?</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
